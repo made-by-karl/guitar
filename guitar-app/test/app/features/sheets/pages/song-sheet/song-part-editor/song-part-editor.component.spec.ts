@@ -56,7 +56,7 @@ describe('SongPartEditorComponent', () => {
     const clipboard = TestBed.inject(MusicClipboardService);
     const source = [createMeasure('a', '6/8').measure, createMeasure('b', '3/4').measure];
     source[0].actionGrips = [{ measureIndex: 0, actionIndex: 2, gripId: 'x|3|2|o|1|o', name: 'C' }];
-    clipboard.copyMeasures(source, 'Other sheet');
+    clipboard.copyMeasures(source);
     show.mockReturnValue({ afterClosed: async () => clipboard.entries()[0].id });
     await component.pasteMeasures(0);
     await component.pasteMeasures(1);

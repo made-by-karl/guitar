@@ -1,4 +1,5 @@
 import { MusicClipboardService } from '@/app/core/services/music-clipboard.service';
+import { PlayingTechniqueBadgeComponent } from '@/app/features/patterns/ui/playing-technique-badge/playing-technique-badge.component';
 import { ModalService } from '@/app/core/services/modal.service';
 import { NotificationService } from '@/app/core/services/notification.service';
 import { pickClipboardEntry } from '@/app/core/ui/music-clipboard/clipboard-picker';
@@ -54,7 +55,7 @@ interface ActionDisplayData {
 @Component({
   selector: 'app-playing-measure-editor',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, PlayingTechniqueBadgeComponent],
   templateUrl: './playing-measure-editor.component.html',
   styleUrl: './playing-measure-editor.component.scss'
 })
@@ -62,13 +63,12 @@ export class PlayingMeasureEditorComponent {
   private readonly clipboard = inject(MusicClipboardService);
   private readonly modals = inject(ModalService);
   private readonly notifications = inject(NotificationService);
-  readonly clipboardSource = input('Pattern');
 
   copyAction(index: number): void {
     const action = this.measure().actions[index];
     if (!action) return;
     try {
-      this.clipboard.copyAction(action, this.getActionGrip(index), `${this.clipboardSource()} · ${this.measureLabel()} · ${formatActionPosition(index, this.measure().timeSignature)}`);
+      this.clipboard.copyAction(action, this.getActionGrip(index));
       this.notifications.success('Copied action');
     } catch (error) { this.notifications.error((error as Error).message); }
   }

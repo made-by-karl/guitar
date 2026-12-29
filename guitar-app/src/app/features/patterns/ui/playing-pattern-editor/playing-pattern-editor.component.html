@@ -79,7 +79,6 @@
                 [actionGrips]="getMeasureActionGrips(measureData.measureIndex)"
                 (actionGripsChange)="updateMeasureActionGrips(measureData.measureIndex, $event)"
                 [measureLabel]="'Measure ' + (measureData.measureIndex + 1)"
-                [clipboardSource]="patternValue.name"
                 (assignActionGrip)="assignActionGrip(measureData.measureIndex, $event)" />
               } @else { <app-playing-actions [measures]="[measureData.measure]" [measureWidth]="'100%'" [notationContexts]="[previewMeasures()[measureData.measureIndex].context]" /> }
             </div>

@@ -348,8 +348,7 @@ export class SongPartEditorComponent implements
   private copyMeasures(indices: number[]): boolean {
     if (!indices.length) return false;
     try {
-      this.clipboard.copyMeasures(indices.map(index => this.tempPart().measures[index].measure),
-        `${this.sheet().name} · ${this.tempPart().section} · Measures ${indices.map(i => i + 1).join(', ')}`);
+      this.clipboard.copyMeasures(indices.map(index => this.tempPart().measures[index].measure));
       this.notificationService.success(indices.length === 1 ? `Copied measure ${indices[0] + 1}` : `Copied ${indices.length} measures`);
       return true;
     } catch (error) { this.notificationService.error((error as Error).message); return false; }

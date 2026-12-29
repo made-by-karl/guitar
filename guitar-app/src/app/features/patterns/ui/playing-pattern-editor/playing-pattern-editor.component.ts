@@ -185,8 +185,7 @@ export class PlayingPatternEditorComponent implements OnDestroy {
     if (!indices.length) return false;
     const pattern = this.pattern();
     try {
-      this.clipboard.copyMeasures(indices.map(index => ({ ...pattern.measures[index], actionGrips: this.getMeasureActionGrips(index) })),
-        `${pattern.name || 'Untitled pattern'} · Measures ${indices.map(i => i + 1).join(', ')}`);
+      this.clipboard.copyMeasures(indices.map(index => ({ ...pattern.measures[index], actionGrips: this.getMeasureActionGrips(index) })));
       this.notificationService.success(indices.length === 1 ? `Copied measure ${indices[0] + 1}` : `Copied ${indices.length} measures`);
       return true;
     } catch (error) {

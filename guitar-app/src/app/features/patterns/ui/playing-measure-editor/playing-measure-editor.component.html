@@ -70,14 +70,7 @@
             @if (actionData.action) {
               <div class="action-content card">
                 <div class="action-header d-flex justify-content-between align-items-center">
-                  <span class="badge" [class]="'bg-' + (actionData.action.technique === 'strum' ? 'primary' :
-                                                        actionData.action.technique === 'pick' ? 'success' :
-                                                        actionData.action.technique === 'percussive' ? 'warning' : 'info')">
-                    {{ actionData.action.technique }}
-                    @if (actionData.action.strum) {
-                      <i class="bi" [class]="actionData.action.strum.direction === 'D' ? 'bi-arrow-down' : 'bi-arrow-up'"></i>
-                    }
-                  </span>
+                  <app-playing-technique-badge [action]="actionData.action" />
                   <div class="d-flex gap-1">
                   <button class="btn btn-outline-secondary app-icon-button" type="button" (click)="copyAction(actionData.originalIndex)" aria-label="Copy action" title="Copy action"><i class="bi bi-copy" aria-hidden="true"></i></button>
                   <button

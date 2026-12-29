@@ -1,5 +1,7 @@
 import { NgComponentOutlet } from '@angular/common';
-import { MODAL_DATA, MODAL_REF, ModalRef } from '@/app/core/services/modal.service';
+import { MODAL_DATA, MODAL_REF, ModalRef, ModalService } from '@/app/core/services/modal.service';
+import { MusicClipboardService } from '@/app/core/services/music-clipboard.service';
+import { pickClipboardEntry } from '@/app/core/ui/music-clipboard/clipboard-picker';
 import { SongPartTransportComponent } from '@/app/features/sheets/ui/song-part-transport/song-part-transport.component';
 import { SongPlaybackComponent } from '@/app/features/sheets/ui/song-playback/song-playback.component';
 import { Component, HostListener, Injector, OnDestroy, ViewChild, computed, effect, inject, input, output, signal } from '@angular/core';
@@ -10,9 +12,10 @@ import { SongPart, SongSheetWithData } from '@/app/features/sheets/services/song
 import { SongPartPlaybackService, SongSheetPlaybackState } from '@/app/features/sheets/services/song-part-playback.service';
 import { SongSheetsService } from '@/app/features/sheets/services/song-sheets.service';
 import { Subscription } from 'rxjs';
-import { cloneSongPart, createEmptySongPart } from '../song-sheet.helpers';
+import { cloneSongPart, createEmptySongPart, createSongSheetEntityId } from '../song-sheet.helpers';
 import { SongPartEditorComponent } from '../song-part-editor/song-part-editor.component';
 import { getSongArrangement } from '@/app/features/sheets/services/song-arrangement';
+import { SongSheetChoiceModalComponent } from '../song-sheet-choice-modal.component';
 
 @Component({
   selector: 'app-song-sheet-parts-tab',
@@ -56,6 +59,8 @@ export class SongPartsTabComponent implements OnDestroy {
 
 
   private readonly songSheetService = inject(SongSheetsService);
+  private readonly clipboard = inject(MusicClipboardService);
+  private readonly modals = inject(ModalService);
   private readonly dialogService = inject(DialogService);
   private readonly notificationService = inject(NotificationService);
   private readonly songPartPlayback = inject(SongPartPlaybackService);
@@ -79,6 +84,16 @@ export class SongPartsTabComponent implements OnDestroy {
   }
 
   async addPart(): Promise<void> {
+    if (this.clipboard.entries().some(entry => entry.kind === 'part')) {
+      const choice = await this.modals.show(SongSheetChoiceModalComponent, {
+        data: { title: 'Add Part', choices: [
+          { value: 'create-new', text: 'Create new part' },
+          { value: 'paste', text: 'Paste part…' }
+        ] }, width: '420px', maxWidth: '95vw'
+      }).afterClosed();
+      if (choice === 'paste') { await this.pastePart(); return; }
+      if (choice !== 'create-new') return;
+    }
     await this.openPartEditor(null);
   }
 
@@ -86,10 +101,24 @@ export class SongPartsTabComponent implements OnDestroy {
     await this.openPartEditor(partIndex);
   }
 
-  async copyPart(partIndex: number): Promise<void> {
-    if (!await this.confirmNavigation()) return;
-    const copy = await this.songSheetService.duplicatePart(this.sheet().id, partIndex);
-    this.notificationService.success(`Copied part "${copy.section}"`);
+  copyPart(partIndex: number): void {
+    const part = this.sheet().parts[partIndex];
+    if (!part) return;
+    try {
+      this.clipboard.copyPart(part);
+      this.notificationService.success(`Copied part "${part.section}"`);
+    } catch (error) { this.notificationService.error((error as Error).message); }
+  }
+
+  private async pastePart(): Promise<void> {
+    const id = await pickClipboardEntry(this.modals, 'part');
+    const part = id === undefined ? undefined : this.clipboard.readPart(id);
+    if (!part || !await this.confirmNavigation()) return;
+    await this.songSheetService.addPart(this.sheet().id, {
+      id: createSongSheetEntityId('sp'), section: part.section, notes: part.notes,
+      measures: part.measures.map(measure => ({ id: createSongSheetEntityId('spm'), measure }))
+    });
+    this.notificationService.success(`Pasted part "${part.section}"`);
     this.changed.emit();
   }
 
