@@ -63,6 +63,40 @@ async function stored(page: Page): Promise<SongSheet> {
   });
 }
 
+test('switches tabs with open workspaces without change detection errors', async ({ page }) => {
+  await seed(page);
+  const controls = page.locator('app-song-sheet > .song-sheet-page > app-media-playback-controls');
+  const partEditor = page.locator('app-song-part-editor');
+  await expect(controls).toHaveCount(1);
+
+  await page.getByRole('button', { name: 'Chorus, occurrence 1', exact: true }).click();
+  await page.getByRole('region', { name: 'Selected occurrence actions' }).getByRole('button', { name: 'Edit', exact: true }).click();
+  await expect(partEditor).toBeVisible();
+  await expect(controls).toHaveCount(0);
+  await page.getByRole('tab', { name: 'Parts', exact: true }).click();
+  await expect(partEditor).toHaveCount(0);
+  await expect(controls).toHaveCount(1);
+
+  const parts = page.locator('app-song-sheet-parts-tab');
+  await parts.getByRole('button', { name: 'Select Chorus', exact: true }).click();
+  await parts.getByRole('region', { name: 'Selected part actions' }).getByRole('button', { name: 'Edit', exact: true }).click();
+  await expect(partEditor).toBeVisible();
+  await expect(controls).toHaveCount(0);
+  await page.getByRole('tab', { name: 'Patterns', exact: true }).click();
+  await expect(partEditor).toHaveCount(0);
+  await expect(controls).toHaveCount(1);
+
+  await page.getByRole('button', { name: 'Add Pattern', exact: true }).click();
+  await page.getByRole('button', { name: 'Create first pattern', exact: true }).click();
+  await expect(page.locator('app-song-pattern-workspace')).toBeVisible();
+  await expect(controls).toHaveCount(0);
+  await page.getByRole('tab', { name: 'Links', exact: true }).click();
+  await page.getByRole('button', { name: 'Discard changes', exact: true }).click();
+  await expect(page.locator('app-song-pattern-workspace')).toHaveCount(0);
+  await expect(page.getByRole('tab', { name: 'Links', exact: true })).toHaveAttribute('aria-selected', 'true');
+  await expect(controls).toHaveCount(1);
+});
+
 for (const [width, height] of [[375, 667], [768, 1024], [1280, 800], [700, 800], [701, 800], [375, 400]]) {
   test(`selects then edits within one retained workspace at ${width}x${height}`, async ({ page }) => {
     await page.setViewportSize({ width, height });

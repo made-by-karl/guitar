@@ -19,8 +19,8 @@
   align-items: flex-start;
   gap: 0;
   overflow: hidden;
-  background: #fff;
-  border: 1px solid #d8cdb8;
+  background: var(--notation-background, #fff);
+  border: var(--notation-border, 1px solid #d8cdb8);
   border-radius: 0.4rem;
 }
 

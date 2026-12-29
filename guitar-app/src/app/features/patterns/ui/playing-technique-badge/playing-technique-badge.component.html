@@ -1,0 +1,11 @@
+<span class="badge" [class.bg-primary]="action().technique === 'strum'"
+  [class.bg-success]="action().technique === 'pick'"
+  [class.bg-warning]="action().technique === 'percussive'"
+  [class.bg-info]="action().technique !== 'strum' && action().technique !== 'pick' && action().technique !== 'percussive'"
+  [class.text-dark]="action().technique !== 'strum' && action().technique !== 'pick'">
+  {{ action().technique }}
+  @if (showDirection() ? action().strum : undefined; as strum) {
+    <i class="bi" [class.bi-arrow-down]="strum.direction === 'D'" [class.bi-arrow-up]="strum.direction === 'U'" aria-hidden="true"></i>
+    <span class="visually-hidden">{{ strum.direction === 'D' ? 'down' : 'up' }}</span>
+  }
+</span>

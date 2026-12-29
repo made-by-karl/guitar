@@ -1,5 +1,6 @@
-import { Component, EventEmitter, Input, Output } from '@angular/core';
+import { Component, EventEmitter, Injector, Input, Output, forwardRef, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { ActivatedRoute, convertToParamMap } from '@angular/router';
 import { ModalService } from '@/app/core/services/modal.service';
 import { PatternPlaybackService } from '@/app/features/patterns/services/pattern-playback.service';
@@ -14,16 +15,26 @@ import { SongPartPlaybackService } from '@/app/features/sheets/services/song-par
 import { SongSheetWithData } from '@/app/features/sheets/services/song-sheets.model';
 import { SongSheetsService } from '@/app/features/sheets/services/song-sheets.service';
 
-@Component({ selector: 'app-song-arrangement', standalone: true, template: '' })
+@Component({
+  selector: 'app-song-arrangement', standalone: true, template: '',
+  providers: [{ provide: SongArrangementComponent, useExisting: forwardRef(() => StubSongArrangementComponent) }]
+})
 class StubSongArrangementComponent {
   @Input() sheet!: SongSheetWithData;
   @Output() changed = new EventEmitter<void>();
+  readonly editorInjector = signal<Injector | undefined>(undefined);
+  readonly confirmNavigation = jest.fn().mockResolvedValue(true);
 }
 
-@Component({ selector: 'app-song-sheet-parts-tab', standalone: true, template: '' })
+@Component({
+  selector: 'app-song-sheet-parts-tab', standalone: true, template: '',
+  providers: [{ provide: SongPartsTabComponent, useExisting: forwardRef(() => StubSongPartsTabComponent) }]
+})
 class StubSongPartsTabComponent {
   @Input() sheet!: SongSheetWithData;
   @Output() changed = new EventEmitter<void>();
+  readonly editorInjector = signal<Injector | undefined>(undefined);
+  readonly confirmNavigation = jest.fn().mockResolvedValue(true);
 }
 
 @Component({ selector: 'app-song-sheet-grips-tab', standalone: true, template: '' })
@@ -32,10 +43,15 @@ class StubSongGripsTabComponent {
   @Output() changed = new EventEmitter<void>();
 }
 
-@Component({ selector: 'app-song-sheet-patterns-tab', standalone: true, template: '' })
+@Component({
+  selector: 'app-song-sheet-patterns-tab', standalone: true, template: '',
+  providers: [{ provide: SongPatternsTabComponent, useExisting: forwardRef(() => StubSongPatternsTabComponent) }]
+})
 class StubSongPatternsTabComponent {
   @Input() sheet!: SongSheetWithData;
   @Output() changed = new EventEmitter<void>();
+  readonly editorInjector = signal<Injector | undefined>(undefined);
+  readonly confirmNavigation = jest.fn().mockResolvedValue(true);
 }
 
 @Component({ selector: 'app-song-tuning-editor', standalone: true, template: '' })
@@ -190,6 +206,50 @@ describe('SongSheetComponent', () => {
       expect(tab.querySelector('i[aria-hidden="true"]')).not.toBeNull();
       expect(tab.title).toBe(tab.getAttribute('aria-label'));
     }
+  });
+
+  describe.each([
+    { tab: 'song', stub: StubSongArrangementComponent },
+    { tab: 'parts', stub: StubSongPartsTabComponent },
+    { tab: 'patterns', stub: StubSongPatternsTabComponent }
+  ] as const)('playback controls with the $tab workspace', ({ tab, stub }) => {
+    async function openWorkspace() {
+      const { fixture } = await createComponent();
+      const component = fixture.componentInstance;
+      await component.selectTab(tab);
+      fixture.detectChanges();
+      const workspace = fixture.debugElement.query(By.directive(stub)).injector.get(stub);
+      workspace.editorInjector.set(Injector.create({ providers: [] }));
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelector('app-media-playback-controls')).toBeNull();
+      return { fixture, component, workspace };
+    }
+
+    it.each(['song', 'parts', 'grips', 'patterns', 'tuning', 'links'] as const)(
+      'renders stable playback controls when navigating to %s', async target => {
+        const { fixture, component } = await openWorkspace();
+        await component.selectTab(target);
+        expect(() => fixture.detectChanges()).not.toThrow();
+        expect(component.workspaceEditing).toBe(target === tab);
+        expect(!!fixture.nativeElement.querySelector('app-media-playback-controls')).toBe(target !== tab);
+      }
+    );
+
+    it('keeps the editor and hidden playback controls when navigation is canceled', async () => {
+      const { fixture, component, workspace } = await openWorkspace();
+      workspace.confirmNavigation.mockResolvedValue(false);
+      await component.selectTab('links');
+      expect(() => fixture.detectChanges()).not.toThrow();
+      expect(component.activeTab).toBe(tab);
+      expect(fixture.nativeElement.querySelector('app-media-playback-controls')).toBeNull();
+    });
+
+    it('restores playback controls when the editor closes within its tab', async () => {
+      const { fixture, workspace } = await openWorkspace();
+      workspace.editorInjector.set(undefined);
+      expect(() => fixture.detectChanges()).not.toThrow();
+      expect(fixture.nativeElement.querySelector('app-media-playback-controls')).not.toBeNull();
+    });
   });
 
   it('automatically saves tuning changes before switching tabs', async () => {
