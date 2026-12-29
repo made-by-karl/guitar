@@ -59,7 +59,13 @@ export class SongSheetComponent implements OnDestroy {
   @ViewChild(SongPatternsTabComponent) private patterns?: SongPatternsTabComponent;
 
   get workspaceEditing(): boolean {
-    return !!(this.arrangement?.editorInjector() || this.parts?.editorInjector() || this.patterns?.editorInjector());
+    // View queries still reference the outgoing tab until Angular finishes rendering.
+    switch (this.activeTab) {
+      case 'song': return !!this.arrangement?.editorInjector();
+      case 'parts': return !!this.parts?.editorInjector();
+      case 'patterns': return !!this.patterns?.editorInjector();
+      default: return false;
+    }
   }
 
   readonly semitones: Semitone[] = [...SEMITONES];
